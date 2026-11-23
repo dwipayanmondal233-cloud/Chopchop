@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0A0E12</color>
+    <color name="card">#141B22</color>
+    <color name="neon_cyan">#00E5FF</color>
+    <color name="neon_green">#39FF88</color>
+    <color name="text">#D6E4EC</color>
+</resources>
