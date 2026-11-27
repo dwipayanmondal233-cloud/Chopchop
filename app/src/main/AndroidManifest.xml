@@ -7,6 +7,10 @@
         android:label="Chopchop"
         android:theme="@style/Theme.Chopchop">
 
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="subject_segment" />
+
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"

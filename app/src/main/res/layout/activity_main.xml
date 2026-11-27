@@ -46,12 +46,10 @@
             android:background="@drawable/bg_card"
             android:padding="6dp">
 
-            <ImageView
+            <com.example.chopchop.CutoutView
                 android:id="@+id/preview"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:importantForAccessibility="no"
-                android:scaleType="fitCenter" />
+                android:layout_height="match_parent" />
 
             <TextView
                 android:id="@+id/hint"

@@ -8,13 +8,15 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
-import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
 import java.io.File
 
 class MainActivity : ComponentActivity() {
@@ -23,11 +25,21 @@ class MainActivity : ComponentActivity() {
         const val MAX_SIDE = 1536
     }
 
-    private lateinit var preview: ImageView
+    private lateinit var preview: CutoutView
     private lateinit var status: TextView
     private lateinit var hint: TextView
     private lateinit var chopButton: Button
-    private var currentBitmap: Bitmap? = null
+
+    private var originalBitmap: Bitmap? = null
+    private var cutoutBitmap: Bitmap? = null
+    private var chopping = false
+
+    private val segmenter by lazy {
+        val options = SubjectSegmenterOptions.Builder()
+            .enableForegroundBitmap()
+            .build()
+        SubjectSegmentation.getClient(options)
+    }
 
     private val pickImage = registerForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -81,15 +93,64 @@ class MainActivity : ComponentActivity() {
         }
 
         chopButton.setOnClickListener {
-            if (currentBitmap == null) {
+            val src = originalBitmap
+            if (src == null) {
                 Toast.makeText(this, "Pick a photo first.", Toast.LENGTH_SHORT).show()
-            } else {
-                Toast.makeText(
-                    this,
-                    "Scissors not ready yet. Step 3 adds the real chop.",
-                    Toast.LENGTH_SHORT
-                ).show()
+            } else if (!chopping) {
+                chop(src)
             }
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        try {
+            segmenter.close()
+        } catch (e: Throwable) {
+        }
+    }
+
+    private fun chop(src: Bitmap) {
+        chopping = true
+        chopButton.alpha = 0.4f
+        status.text = "Sharpening the scissors... (first chop can be slow)"
+        try {
+            val image = InputImage.fromBitmap(src, 0)
+            segmenter.process(image)
+                .addOnSuccessListener { result ->
+                    val fg = result.foregroundBitmap
+                    chopping = false
+                    chopButton.alpha = 1f
+                    if (fg == null) {
+                        status.text = "Chop failed. Blame the lighting. (No subject found.)"
+                    } else {
+                        cutoutBitmap = fg
+                        preview.setImage(fg, true)
+                        status.text = "Chopped. ${fg.width} x ${fg.height}"
+                    }
+                }
+                .addOnFailureListener { e ->
+                    chopping = false
+                    chopButton.alpha = 1f
+                    showChopError(e)
+                }
+        } catch (e: Throwable) {
+            chopping = false
+            chopButton.alpha = 1f
+            showChopError(e)
+        }
+    }
+
+    private fun showChopError(e: Throwable) {
+        val msg = (e.message ?: "").lowercase()
+        status.text = if (msg.contains("network") ||
+            msg.contains("download") ||
+            msg.contains("model") ||
+            msg.contains("unavailable")
+        ) {
+            "Chop failed. Blame the lighting.\nThe model needs internet once and Google Play services. Connect, wait a minute, try again."
+        } else {
+            "Chop failed. Blame the lighting.\n" + (e.message ?: "Unknown error")
         }
     }
 
@@ -112,8 +173,9 @@ class MainActivity : ComponentActivity() {
                 if (bmp == null) {
                     status.text = "Chop failed. Blame the lighting."
                 } else {
-                    currentBitmap = bmp
-                    preview.setImageBitmap(bmp)
+                    originalBitmap = bmp
+                    cutoutBitmap = null
+                    preview.setImage(bmp, false)
                     hint.visibility = View.GONE
                     chopButton.alpha = 1f
                     status.text = "Loaded ${bmp.width} x ${bmp.height}. Ready to chop."
