@@ -1,53 +1,131 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:padding="24dp">
+    android:background="@color/bg">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:fontFamily="monospace"
-        android:text="CHOPCHOP"
-        android:textColor="@color/neon_cyan"
-        android:textSize="32sp"
-        android:textStyle="bold" />
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_speedlines" />
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:fontFamily="monospace"
-        android:text="Turn anything into a sprite."
-        android:textColor="@color/neon_green"
-        android:textSize="14sp" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="20dp">
 
-    <TextView
-        android:id="@+id/status"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="32dp"
-        android:fontFamily="monospace"
-        android:text="Sharpening the scissors..."
-        android:textColor="@color/text"
-        android:textSize="14sp" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:shadowColor="#FF2E88"
+            android:shadowDx="6"
+            android:shadowDy="6"
+            android:shadowRadius="1"
+            android:text="CHOPCHOP"
+            android:textColor="@color/neon_cyan"
+            android:textSize="34sp"
+            android:textStyle="bold|italic" />
 
-    <Button
-        android:id="@+id/chopButton"
-        android:layout_width="wrap_content"
-        android:layout_height="64dp"
-        android:layout_marginTop="32dp"
-        android:background="@drawable/bg_button"
-        android:fontFamily="monospace"
-        android:paddingStart="48dp"
-        android:paddingEnd="48dp"
-        android:text="Chop!"
-        android:textAllCaps="false"
-        android:textColor="@color/bg"
-        android:textSize="20sp"
-        android:textStyle="bold" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:text="チョップチョップ // sprite cutter"
+            android:textColor="@color/neon_green"
+            android:textSize="13sp" />
 
-</LinearLayout>
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="16dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_card"
+            android:padding="6dp">
+
+            <ImageView
+                android:id="@+id/preview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter" />
+
+            <TextView
+                android:id="@+id/hint"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:fontFamily="monospace"
+                android:gravity="center"
+                android:padding="16dp"
+                android:text="No target yet.\nSnap or pick something to chop."
+                android:textColor="@color/text"
+                android:textSize="14sp" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:fontFamily="monospace"
+            android:text="Sharpening the scissors..."
+            android:textColor="@color/neon_yellow"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/snapButton"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_btn_cyan"
+                android:fontFamily="monospace"
+                android:paddingBottom="6dp"
+                android:stateListAnimator="@null"
+                android:text="SNAP"
+                android:textColor="@color/bg"
+                android:textSize="16sp"
+                android:textStyle="bold|italic" />
+
+            <Button
+                android:id="@+id/galleryButton"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_btn_green"
+                android:fontFamily="monospace"
+                android:paddingBottom="6dp"
+                android:stateListAnimator="@null"
+                android:text="GALLERY"
+                android:textColor="@color/bg"
+                android:textSize="16sp"
+                android:textStyle="bold|italic" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/chopButton"
+            android:layout_width="match_parent"
+            android:layout_height="76dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_btn_pink"
+            android:fontFamily="monospace"
+            android:paddingBottom="8dp"
+            android:stateListAnimator="@null"
+            android:text="Chop!"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="26sp"
+            android:textStyle="bold|italic" />
+    </LinearLayout>
+
+</FrameLayout>
