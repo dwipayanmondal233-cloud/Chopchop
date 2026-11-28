@@ -163,6 +163,8 @@ class MainActivity : ComponentActivity() {
         lineLabel = findViewById(R.id.lineLabel)
         val snapButton = findViewById<Button>(R.id.snapButton)
         val galleryButton = findViewById<Button>(R.id.galleryButton)
+        findViewById<Button>(R.id.helpButton).setOnClickListener { Help.show(this) }
+        handleShare(intent)
 
         chopButton.alpha = 0.4f
         undoButton.alpha = 0.4f
@@ -313,6 +315,28 @@ class MainActivity : ComponentActivity() {
                 }
             }
         })
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShare(intent)
+    }
+
+    private fun handleShare(i: Intent?) {
+        if (i == null || i.action != Intent.ACTION_SEND) return
+        val type = i.type ?: return
+        if (!type.startsWith("image/")) return
+        val uri = androidx.core.content.IntentCompat.getParcelableExtra(
+            i, Intent.EXTRA_STREAM, Uri::class.java
+        )
+        i.action = null
+        if (uri == null) {
+            status.text = "Nothing arrived. Shy scissors."
+            return
+        }
+        status.text = "Got a photo from the share sheet."
+        loadImage(uri)
     }
 
     override fun onDestroy() {

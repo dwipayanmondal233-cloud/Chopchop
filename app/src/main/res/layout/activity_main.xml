@@ -113,6 +113,23 @@
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
+<Button
+                android:id="@+id/helpButton"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_tool"
+                android:fontFamily="monospace"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:stateListAnimator="@null"
+                android:text="HELP"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
             <ProgressBar
                 android:id="@+id/batchProgress"
                 style="?android:attr/progressBarStyleHorizontal"
