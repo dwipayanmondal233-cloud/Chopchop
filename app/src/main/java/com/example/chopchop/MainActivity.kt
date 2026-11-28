@@ -17,6 +17,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -29,6 +30,8 @@ import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
 import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class MainActivity : ComponentActivity() {
 
@@ -36,6 +39,7 @@ class MainActivity : ComponentActivity() {
         const val MAX_SIDE = 1536
         const val MAX_SPRITES = 24
         const val SPRITE_CAP = 512
+        const val MAX_BATCH = 24
     }
 
     private lateinit var preview: CutoutView
@@ -56,6 +60,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var seeButton: Button
     private lateinit var addButton: Button
     private lateinit var sheetButton: Button
+    private lateinit var batchButton: Button
+    private lateinit var batchProgress: ProgressBar
     private lateinit var softSeek: SeekBar
     private lateinit var brushSeek: SeekBar
     private lateinit var lineSeek: SeekBar
@@ -66,6 +72,11 @@ class MainActivity : ComponentActivity() {
     private var originalBitmap: Bitmap? = null
     private var chopping = false
     private var exporting = false
+    private var batching = false
+
+    @Volatile
+    private var cancelBatch = false
+
     private val sizes = intArrayOf(64, 128, 256, 512, 0)
     private var sizeIndex = 2
 
@@ -104,6 +115,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val pickMany = registerForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(MAX_BATCH)
+    ) { uris ->
+        startBatch(uris)
+    }
+
     private val takePicture = registerForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { ok ->
@@ -136,6 +153,8 @@ class MainActivity : ComponentActivity() {
         seeButton = findViewById(R.id.seeButton)
         addButton = findViewById(R.id.addButton)
         sheetButton = findViewById(R.id.sheetButton)
+        batchButton = findViewById(R.id.batchButton)
+        batchProgress = findViewById(R.id.batchProgress)
         softSeek = findViewById(R.id.softSeek)
         brushSeek = findViewById(R.id.brushSeek)
         lineSeek = findViewById(R.id.lineSeek)
@@ -170,11 +189,28 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        batchButton.setOnClickListener {
+            if (batching) {
+                cancelBatch = true
+                status.text = "Stopping after this photo..."
+            } else if (chopping || exporting) {
+                status.text = "Busy. Wait a second, then try again."
+            } else {
+                try {
+                    pickMany.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                } catch (e: Exception) {
+                    status.text = "Batch picker won't open. Blame the lighting."
+                }
+            }
+        }
+
         chopButton.setOnClickListener {
             val src = originalBitmap
             if (src == null) {
                 Toast.makeText(this, "Pick a photo first.", Toast.LENGTH_SHORT).show()
-            } else if (!chopping) {
+            } else if (!chopping && !batching) {
                 chop(src)
             }
         }
@@ -278,6 +314,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        cancelBatch = true
         try {
             segmenter.close()
         } catch (e: Throwable) {
@@ -312,6 +349,177 @@ class MainActivity : ComponentActivity() {
         val fx = Fx.apply(scaled, line, color, shadow)
         if (scaled !== base && scaled !== fx) scaled.recycle()
         return fx
+    }
+
+    private fun recycleUnless(b: Bitmap, keep: Bitmap?) {
+        if (b !== keep) b.recycle()
+    }
+
+    private fun segmentBlocking(photo: Bitmap): Bitmap? {
+        val latch = CountDownLatch(1)
+        var fg: Bitmap? = null
+        var err: Throwable? = null
+        segmenter.process(InputImage.fromBitmap(photo, 0))
+            .addOnSuccessListener { result ->
+                fg = result.foregroundBitmap
+                latch.countDown()
+            }
+            .addOnFailureListener { e ->
+                err = e
+                latch.countDown()
+            }
+        if (!latch.await(120, TimeUnit.SECONDS)) {
+            throw IllegalStateException("Timed out waiting for the model")
+        }
+        val e = err
+        if (e != null) throw e
+        return fg
+    }
+
+    private fun writePng(bmp: Bitmap, name: String) {
+        val values = ContentValues()
+        values.put(MediaStore.Images.Media.DISPLAY_NAME, name)
+        values.put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+        values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Chopchop")
+        values.put(MediaStore.Images.Media.IS_PENDING, 1)
+        val resolver = contentResolver
+        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            ?: throw IllegalStateException("Could not create the file")
+        val stream = resolver.openOutputStream(uri)
+            ?: throw IllegalStateException("Could not open the file")
+        stream.use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        values.clear()
+        values.put(MediaStore.Images.Media.IS_PENDING, 0)
+        resolver.update(uri, values, null, null)
+    }
+
+    private fun startBatch(uris: List<Uri>) {
+        if (uris.isEmpty()) {
+            status.text = "No photos picked. Shy scissors."
+            return
+        }
+        if (batching || chopping || exporting) {
+            status.text = "Busy. Wait a second, then try again."
+            return
+        }
+        val list = ArrayList<Uri>(uris)
+        val canSave = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        val side = sizes[sizeIndex]
+        val line = lineSeek.progress
+        val color = colorValues[colorIndex]
+        val shadow = shadowMode
+        var room = MAX_SPRITES - sprites.size
+        val stamp = System.currentTimeMillis()
+
+        batching = true
+        exporting = true
+        cancelBatch = false
+        batchButton.text = "STOP"
+        batchProgress.max = list.size
+        batchProgress.progress = 0
+        batchProgress.visibility = View.VISIBLE
+        status.text = "Batch of ${list.size}. Sharpening the scissors..."
+
+        Thread {
+            var done = 0
+            var failed = 0
+            var saved = 0
+            var added = 0
+            var lastError = ""
+
+            for (i in list.indices) {
+                if (cancelBatch) break
+                val n = i + 1
+                runOnUiThread {
+                    status.text = "Chopping $n of ${list.size}... Sharpening the scissors..."
+                }
+                try {
+                    val photo = decodeSafe(list[i])
+                        ?: throw IllegalStateException("Could not read photo")
+                    val fg = segmentBlocking(photo)
+                    photo.recycle()
+                    if (fg == null) throw IllegalStateException("No subject found")
+                    val cropped = Crop.tight(fg)
+                        ?: throw IllegalStateException("Nothing left after the cutout")
+                    if (cropped !== fg) fg.recycle()
+
+                    val out = buildExport(cropped, side, line, color, shadow)
+                    if (canSave) {
+                        writePng(out, "chopchop_batch_${stamp}_$n.png")
+                        saved++
+                    }
+
+                    var sheetBmp: Bitmap? = null
+                    if (room > 0) {
+                        sheetBmp = if (side == 0 || side > SPRITE_CAP) {
+                            buildExport(cropped, SPRITE_CAP, line, color, shadow)
+                        } else {
+                            out
+                        }
+                        room--
+                        added++
+                    }
+                    recycleUnless(out, sheetBmp)
+                    recycleUnless(cropped, sheetBmp)
+
+                    val sb = sheetBmp
+                    if (sb != null) {
+                        runOnUiThread {
+                            if (sprites.size < MAX_SPRITES) {
+                                sprites.add(sb)
+                            } else {
+                                sb.recycle()
+                            }
+                            updateSheetLabel()
+                        }
+                    }
+                    done++
+                } catch (t: Throwable) {
+                    failed++
+                    lastError = t.message ?: "Unknown error"
+                }
+                runOnUiThread { batchProgress.progress = n }
+            }
+
+            val stopped = cancelBatch
+            val d = done
+            val f = failed
+            val sv = saved
+            val ad = added
+            val err = lastError.lowercase()
+            val errText = lastError
+
+            runOnUiThread {
+                batching = false
+                exporting = false
+                batchButton.text = "BATCH"
+                batchProgress.visibility = View.GONE
+                if (sprites.isNotEmpty()) sheetRow.visibility = View.VISIBLE
+                updateSheetLabel()
+
+                val sb = StringBuilder()
+                sb.append(if (stopped) "Batch stopped. " else "Batch done. ")
+                sb.append("$d chopped")
+                if (f > 0) sb.append(", $f failed")
+                sb.append(".")
+                if (canSave) {
+                    sb.append("\n$sv saved to Pictures/Chopchop.")
+                } else {
+                    sb.append("\nSaving needs Android 10+. Sprites went to the sheet only.")
+                }
+                sb.append("\n$ad added to the sheet.")
+                if (f > 0) {
+                    if (err.contains("network") || err.contains("download") ||
+                        err.contains("model") || err.contains("unavailable")
+                    ) {
+                        sb.append("\nChop failed. Blame the lighting.\nThe model needs internet once and Google Play services.")
+                    } else {
+                        sb.append("\nLast error: $errText")
+                    }
+                }
+                status.text = sb.toString()
+            }
+        }.start()
     }
 
     private fun addSprite() {
@@ -618,23 +826,7 @@ class MainActivity : ComponentActivity() {
             var msg: String
             try {
                 val out = buildExport(base, side, line, color, shadow)
-                val values = ContentValues()
-                values.put(
-                    MediaStore.Images.Media.DISPLAY_NAME,
-                    "chopchop_" + System.currentTimeMillis() + ".png"
-                )
-                values.put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Chopchop")
-                values.put(MediaStore.Images.Media.IS_PENDING, 1)
-                val resolver = contentResolver
-                val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                    ?: throw IllegalStateException("Could not create the file")
-                val stream = resolver.openOutputStream(uri)
-                    ?: throw IllegalStateException("Could not open the file")
-                stream.use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                values.clear()
-                values.put(MediaStore.Images.Media.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
+                writePng(out, "chopchop_" + System.currentTimeMillis() + ".png")
                 msg = "Saved ${out.width} x ${out.height} to Pictures/Chopchop."
                 if (out !== base) out.recycle()
             } catch (t: Throwable) {

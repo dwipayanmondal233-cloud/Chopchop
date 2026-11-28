@@ -73,6 +73,42 @@
             android:textColor="@color/neon_yellow"
             android:textSize="12sp" />
 
+<LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/batchButton"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_tool"
+                android:fontFamily="monospace"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:stateListAnimator="@null"
+                android:text="BATCH"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <ProgressBar
+                android:id="@+id/batchProgress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="2"
+                android:max="10"
+                android:progress="0"
+                android:progressTint="@color/neon_green"
+                android:visibility="gone" />
+        </LinearLayout>
+
         <ScrollView
             android:id="@+id/toolsPanel"
             android:layout_width="match_parent"
