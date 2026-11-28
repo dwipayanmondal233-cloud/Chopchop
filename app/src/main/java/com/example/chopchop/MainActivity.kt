@@ -264,6 +264,9 @@ class MainActivity : ComponentActivity() {
             status.text = "Shadow: " + shadowNames[shadowMode] + "."
         }
 
+        findViewById<Button>(R.id.pixelButton).setOnClickListener {
+            Pixel.showDialog(this) { msg -> status.text = msg }
+        }
         seeButton.setOnClickListener { seeSprite() }
         saveButton.setOnClickListener { saveSprite() }
         shareButton.setOnClickListener { shareSprite() }
@@ -346,7 +349,9 @@ class MainActivity : ComponentActivity() {
 
     private fun buildExport(base: Bitmap, side: Int, line: Int, color: Int, shadow: Int): Bitmap {
         val scaled = scaleTo(base, side)
-        val fx = Fx.apply(scaled, line, color, shadow)
+        val px = Pixel.apply(scaled, Pixel.block, Pixel.colors)
+        val fx = Fx.apply(px, line, color, shadow)
+        if (px !== scaled && px !== fx) px.recycle()
         if (scaled !== base && scaled !== fx) scaled.recycle()
         return fx
     }
