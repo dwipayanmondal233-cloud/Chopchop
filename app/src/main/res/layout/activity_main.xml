@@ -205,6 +205,63 @@
                     android:progressTint="@color/neon_cyan"
                     android:thumbTint="@color/neon_pink" />
             </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/sizeButton"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_tool"
+                    android:fontFamily="monospace"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="0dp"
+                    android:stateListAnimator="@null"
+                    android:text="SIZE 256"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/saveButton"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_btn_green"
+                    android:fontFamily="monospace"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:paddingBottom="4dp"
+                    android:stateListAnimator="@null"
+                    android:text="SAVE"
+                    android:textColor="@color/bg"
+                    android:textSize="12sp"
+                    android:textStyle="bold|italic" />
+
+                <Button
+                    android:id="@+id/shareButton"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_btn_cyan"
+                    android:fontFamily="monospace"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:paddingBottom="4dp"
+                    android:stateListAnimator="@null"
+                    android:text="SHARE"
+                    android:textColor="@color/bg"
+                    android:textSize="12sp"
+                    android:textStyle="bold|italic" />
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout

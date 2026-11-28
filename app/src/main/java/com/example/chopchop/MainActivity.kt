@@ -1,11 +1,15 @@
 package com.example.chopchop
 
+import android.content.ContentValues
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.MediaStore
 import android.view.View
 import android.widget.Button
 import android.widget.SeekBar
@@ -19,6 +23,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
 import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
 import java.io.File
+import java.io.FileOutputStream
 
 class MainActivity : ComponentActivity() {
 
@@ -35,6 +40,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var restoreButton: Button
     private lateinit var undoButton: Button
     private lateinit var cropButton: Button
+    private lateinit var sizeButton: Button
+    private lateinit var saveButton: Button
+    private lateinit var shareButton: Button
     private lateinit var softSeek: SeekBar
     private lateinit var brushSeek: SeekBar
     private lateinit var softLabel: TextView
@@ -42,6 +50,9 @@ class MainActivity : ComponentActivity() {
 
     private var originalBitmap: Bitmap? = null
     private var chopping = false
+    private var exporting = false
+    private val sizes = intArrayOf(64, 128, 256, 512, 0)
+    private var sizeIndex = 2
 
     private val segmenter by lazy {
         val options = SubjectSegmenterOptions.Builder()
@@ -83,6 +94,9 @@ class MainActivity : ComponentActivity() {
         restoreButton = findViewById(R.id.restoreButton)
         undoButton = findViewById(R.id.undoButton)
         cropButton = findViewById(R.id.cropButton)
+        sizeButton = findViewById(R.id.sizeButton)
+        saveButton = findViewById(R.id.saveButton)
+        shareButton = findViewById(R.id.shareButton)
         softSeek = findViewById(R.id.softSeek)
         brushSeek = findViewById(R.id.brushSeek)
         softLabel = findViewById(R.id.softLabel)
@@ -155,6 +169,15 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        sizeButton.setOnClickListener {
+            sizeIndex = (sizeIndex + 1) % sizes.size
+            updateSizeLabel()
+            status.text = "Export size: " + sizeName() + "."
+        }
+
+        saveButton.setOnClickListener { saveSprite() }
+        shareButton.setOnClickListener { shareSprite() }
+
         softSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
                 softLabel.text = "SOFT $p"
@@ -187,6 +210,126 @@ class MainActivity : ComponentActivity() {
             segmenter.close()
         } catch (e: Throwable) {
         }
+    }
+
+    private fun sizeName(): String {
+        val s = sizes[sizeIndex]
+        return if (s == 0) "ORIG" else s.toString()
+    }
+
+    private fun updateSizeLabel() {
+        sizeButton.text = "SIZE " + sizeName()
+    }
+
+    private fun scaleTo(src: Bitmap, side: Int): Bitmap {
+        if (side <= 0) return src
+        val longest = maxOf(src.width, src.height)
+        if (longest == side) return src
+        val k = side.toFloat() / longest
+        val w = (src.width * k).toInt().coerceAtLeast(1)
+        val h = (src.height * k).toInt().coerceAtLeast(1)
+        return Bitmap.createScaledBitmap(src, w, h, true)
+    }
+
+    private fun saveSprite() {
+        if (exporting) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            status.text = "SAVE needs Android 10 or newer. Use SHARE instead."
+            return
+        }
+        val base = try {
+            preview.getResult()
+        } catch (t: Throwable) {
+            null
+        }
+        if (base == null) {
+            status.text = "Nothing to save. Chop something first."
+            return
+        }
+        exporting = true
+        status.text = "Packing the sprite..."
+        val side = sizes[sizeIndex]
+        Thread {
+            var msg: String
+            try {
+                val out = scaleTo(base, side)
+                val values = ContentValues()
+                values.put(
+                    MediaStore.Images.Media.DISPLAY_NAME,
+                    "chopchop_" + System.currentTimeMillis() + ".png"
+                )
+                values.put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Chopchop")
+                values.put(MediaStore.Images.Media.IS_PENDING, 1)
+                val resolver = contentResolver
+                val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IllegalStateException("Could not create the file")
+                val stream = resolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("Could not open the file")
+                stream.use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                values.clear()
+                values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+                msg = "Saved ${out.width} x ${out.height} to Pictures/Chopchop."
+                if (out !== base) out.recycle()
+            } catch (t: Throwable) {
+                msg = "Save failed. Blame the lighting.\n" + (t.message ?: "Unknown error")
+            }
+            base.recycle()
+            runOnUiThread {
+                exporting = false
+                status.text = msg
+            }
+        }.start()
+    }
+
+    private fun shareSprite() {
+        if (exporting) return
+        val base = try {
+            preview.getResult()
+        } catch (t: Throwable) {
+            null
+        }
+        if (base == null) {
+            status.text = "Nothing to share. Chop something first."
+            return
+        }
+        exporting = true
+        status.text = "Packing the sprite..."
+        val side = sizes[sizeIndex]
+        Thread {
+            var uri: Uri? = null
+            var msg = ""
+            try {
+                val out = scaleTo(base, side)
+                val dir = File(cacheDir, "images")
+                dir.mkdirs()
+                val file = File(dir, "sprite.png")
+                FileOutputStream(file).use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+                msg = "Sharing ${out.width} x ${out.height}."
+                if (out !== base) out.recycle()
+            } catch (t: Throwable) {
+                msg = "Share failed. Blame the lighting.\n" + (t.message ?: "Unknown error")
+            }
+            base.recycle()
+            runOnUiThread {
+                exporting = false
+                status.text = msg
+                val u = uri
+                if (u != null) {
+                    try {
+                        val send = Intent(Intent.ACTION_SEND)
+                        send.type = "image/png"
+                        send.putExtra(Intent.EXTRA_STREAM, u)
+                        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        startActivity(Intent.createChooser(send, "Send sprite"))
+                    } catch (t: Throwable) {
+                        status.text = "No app to share with."
+                    }
+                }
+            }
+        }.start()
     }
 
     private fun setMode(mode: CutoutView.Mode) {

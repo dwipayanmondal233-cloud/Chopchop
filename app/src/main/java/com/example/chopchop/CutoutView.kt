@@ -119,6 +119,15 @@ class CutoutView @JvmOverloads constructor(
         return true
     }
 
+    fun getResult(): Bitmap? {
+        val w = work ?: return null
+        val c = w.copy(Bitmap.Config.ARGB_8888, true) ?: return null
+        if (softRadius > 0) {
+            softenEdges(c, softRadius)
+        }
+        return c
+    }
+
     fun autoCrop(): Boolean {
         val w = work ?: return false
         if (stroking) return false
