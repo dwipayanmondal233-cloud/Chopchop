@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -29,9 +30,17 @@ class MainActivity : ComponentActivity() {
     private lateinit var status: TextView
     private lateinit var hint: TextView
     private lateinit var chopButton: Button
+    private lateinit var toolsPanel: View
+    private lateinit var eraseButton: Button
+    private lateinit var restoreButton: Button
+    private lateinit var undoButton: Button
+    private lateinit var cropButton: Button
+    private lateinit var softSeek: SeekBar
+    private lateinit var brushSeek: SeekBar
+    private lateinit var softLabel: TextView
+    private lateinit var brushLabel: TextView
 
     private var originalBitmap: Bitmap? = null
-    private var cutoutBitmap: Bitmap? = null
     private var chopping = false
 
     private val segmenter by lazy {
@@ -69,10 +78,24 @@ class MainActivity : ComponentActivity() {
         status = findViewById(R.id.status)
         hint = findViewById(R.id.hint)
         chopButton = findViewById(R.id.chopButton)
+        toolsPanel = findViewById(R.id.toolsPanel)
+        eraseButton = findViewById(R.id.eraseButton)
+        restoreButton = findViewById(R.id.restoreButton)
+        undoButton = findViewById(R.id.undoButton)
+        cropButton = findViewById(R.id.cropButton)
+        softSeek = findViewById(R.id.softSeek)
+        brushSeek = findViewById(R.id.brushSeek)
+        softLabel = findViewById(R.id.softLabel)
+        brushLabel = findViewById(R.id.brushLabel)
         val snapButton = findViewById<Button>(R.id.snapButton)
         val galleryButton = findViewById<Button>(R.id.galleryButton)
 
         chopButton.alpha = 0.4f
+        undoButton.alpha = 0.4f
+
+        preview.onUndoChanged = { can ->
+            undoButton.alpha = if (can) 1f else 0.4f
+        }
 
         snapButton.setOnClickListener {
             try {
@@ -100,6 +123,62 @@ class MainActivity : ComponentActivity() {
                 chop(src)
             }
         }
+
+        eraseButton.setOnClickListener {
+            setMode(CutoutView.Mode.ERASE)
+            status.text = "Erase mode. Scrub away the junk."
+        }
+
+        restoreButton.setOnClickListener {
+            setMode(CutoutView.Mode.RESTORE)
+            status.text = "Restore mode. Paint the good stuff back."
+        }
+
+        undoButton.setOnClickListener {
+            if (preview.undo()) {
+                status.text = "Undone. Time travel works."
+            } else {
+                status.text = "Nothing to undo."
+            }
+        }
+
+        cropButton.setOnClickListener {
+            val ok = try {
+                preview.autoCrop()
+            } catch (e: Throwable) {
+                false
+            }
+            status.text = if (ok) {
+                "Cropped to the object."
+            } else {
+                "Nothing to crop. Already tight."
+            }
+        }
+
+        softSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                softLabel.text = "SOFT $p"
+            }
+
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+
+            override fun onStopTrackingTouch(s: SeekBar?) {
+                preview.setSoftness(softSeek.progress)
+                status.text = "Edges softened to ${softSeek.progress}."
+            }
+        })
+
+        brushSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                val size = 8 + p
+                brushLabel.text = "BRUSH $size"
+                preview.brushDp = size.toFloat()
+            }
+
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+
+            override fun onStopTrackingTouch(s: SeekBar?) {}
+        })
     }
 
     override fun onDestroy() {
@@ -108,6 +187,16 @@ class MainActivity : ComponentActivity() {
             segmenter.close()
         } catch (e: Throwable) {
         }
+    }
+
+    private fun setMode(mode: CutoutView.Mode) {
+        preview.mode = mode
+        eraseButton.setBackgroundResource(
+            if (mode == CutoutView.Mode.ERASE) R.drawable.bg_tool_active else R.drawable.bg_tool
+        )
+        restoreButton.setBackgroundResource(
+            if (mode == CutoutView.Mode.RESTORE) R.drawable.bg_tool_active else R.drawable.bg_tool
+        )
     }
 
     private fun chop(src: Bitmap) {
@@ -124,9 +213,22 @@ class MainActivity : ComponentActivity() {
                     if (fg == null) {
                         status.text = "Chop failed. Blame the lighting. (No subject found.)"
                     } else {
-                        cutoutBitmap = fg
-                        preview.setImage(fg, true)
-                        status.text = "Chopped. ${fg.width} x ${fg.height}"
+                        val ok = try {
+                            preview.setCutout(fg, src)
+                            true
+                        } catch (t: Throwable) {
+                            false
+                        }
+                        if (ok) {
+                            hint.visibility = View.GONE
+                            softSeek.progress = 0
+                            brushSeek.progress = 22
+                            setMode(CutoutView.Mode.ERASE)
+                            toolsPanel.visibility = View.VISIBLE
+                            status.text = "Chopped. ${fg.width} x ${fg.height}. Fix mistakes with the brush."
+                        } else {
+                            status.text = "Chop failed. Blame the lighting. (Out of memory.)"
+                        }
                     }
                 }
                 .addOnFailureListener { e ->
@@ -174,8 +276,8 @@ class MainActivity : ComponentActivity() {
                     status.text = "Chop failed. Blame the lighting."
                 } else {
                     originalBitmap = bmp
-                    cutoutBitmap = null
-                    preview.setImage(bmp, false)
+                    toolsPanel.visibility = View.GONE
+                    preview.setPlain(bmp)
                     hint.visibility = View.GONE
                     chopButton.alpha = 1f
                     status.text = "Loaded ${bmp.width} x ${bmp.height}. Ready to chop."

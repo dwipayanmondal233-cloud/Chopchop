@@ -15,7 +15,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="16dp">
 
         <TextView
             android:layout_width="wrap_content"
@@ -27,7 +27,7 @@
             android:shadowRadius="1"
             android:text="CHOPCHOP"
             android:textColor="@color/neon_cyan"
-            android:textSize="34sp"
+            android:textSize="30sp"
             android:textStyle="bold|italic" />
 
         <TextView
@@ -36,12 +36,12 @@
             android:fontFamily="monospace"
             android:text="チョップチョップ // sprite cutter"
             android:textColor="@color/neon_green"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
 
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="10dp"
             android:layout_weight="1"
             android:background="@drawable/bg_card"
             android:padding="6dp">
@@ -67,62 +67,196 @@
             android:id="@+id/status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:fontFamily="monospace"
             android:text="Sharpening the scissors..."
             android:textColor="@color/neon_yellow"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:id="@+id/toolsPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/eraseButton"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_tool_active"
+                    android:fontFamily="monospace"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="0dp"
+                    android:stateListAnimator="@null"
+                    android:text="ERASE"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/restoreButton"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_tool"
+                    android:fontFamily="monospace"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="0dp"
+                    android:stateListAnimator="@null"
+                    android:text="RESTORE"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/undoButton"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_tool"
+                    android:fontFamily="monospace"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="0dp"
+                    android:stateListAnimator="@null"
+                    android:text="UNDO"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/cropButton"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_tool"
+                    android:fontFamily="monospace"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="0dp"
+                    android:stateListAnimator="@null"
+                    android:text="CROP"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="36dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/softLabel"
+                    android:layout_width="90dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:text="SOFT 0"
+                    android:textColor="@color/neon_green"
+                    android:textSize="12sp" />
+
+                <SeekBar
+                    android:id="@+id/softSeek"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="8"
+                    android:progress="0"
+                    android:progressTint="@color/neon_cyan"
+                    android:thumbTint="@color/neon_pink" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="36dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/brushLabel"
+                    android:layout_width="90dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:text="BRUSH 30"
+                    android:textColor="@color/neon_green"
+                    android:textSize="12sp" />
+
+                <SeekBar
+                    android:id="@+id/brushSeek"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="72"
+                    android:progress="22"
+                    android:progressTint="@color/neon_cyan"
+                    android:thumbTint="@color/neon_pink" />
+            </LinearLayout>
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:orientation="horizontal">
 
             <Button
                 android:id="@+id/snapButton"
                 android:layout_width="0dp"
-                android:layout_height="56dp"
+                android:layout_height="48dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_btn_cyan"
                 android:fontFamily="monospace"
-                android:paddingBottom="6dp"
+                android:paddingBottom="5dp"
                 android:stateListAnimator="@null"
                 android:text="SNAP"
                 android:textColor="@color/bg"
-                android:textSize="16sp"
+                android:textSize="15sp"
                 android:textStyle="bold|italic" />
 
             <Button
                 android:id="@+id/galleryButton"
                 android:layout_width="0dp"
-                android:layout_height="56dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_btn_green"
                 android:fontFamily="monospace"
-                android:paddingBottom="6dp"
+                android:paddingBottom="5dp"
                 android:stateListAnimator="@null"
                 android:text="GALLERY"
                 android:textColor="@color/bg"
-                android:textSize="16sp"
+                android:textSize="15sp"
                 android:textStyle="bold|italic" />
         </LinearLayout>
 
         <Button
             android:id="@+id/chopButton"
             android:layout_width="match_parent"
-            android:layout_height="76dp"
-            android:layout_marginTop="8dp"
+            android:layout_height="62dp"
+            android:layout_marginTop="6dp"
             android:background="@drawable/bg_btn_pink"
             android:fontFamily="monospace"
-            android:paddingBottom="8dp"
+            android:paddingBottom="7dp"
             android:stateListAnimator="@null"
             android:text="Chop!"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:textSize="26sp"
+            android:textSize="24sp"
             android:textStyle="bold|italic" />
     </LinearLayout>
 
