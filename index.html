@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chopchop - turn anything into a sprite</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #0B0A1A;
+    color: #D6E4EC;
+    font-family: monospace;
+    line-height: 1.6;
+  }
+  .hero {
+    text-align: center;
+    padding: 56px 20px 40px;
+    background:
+      repeating-conic-gradient(from 0deg at 50% 60%,
+        rgba(0,229,255,0.10) 0deg 3deg,
+        transparent 3deg 12deg);
+  }
+  h1 {
+    margin: 0;
+    font-size: 48px;
+    font-style: italic;
+    color: #00E5FF;
+    text-shadow: 5px 5px 0 #FF2E88;
+  }
+  .jp { color: #39FF88; margin: 6px 0 0; }
+  .tag { margin: 18px auto 0; max-width: 460px; }
+  .btn {
+    display: inline-block;
+    margin-top: 26px;
+    padding: 16px 40px;
+    background: #FF2E88;
+    color: #fff;
+    font-size: 22px;
+    font-weight: bold;
+    font-style: italic;
+    text-decoration: none;
+    border: 3px solid #FFE600;
+    transform: skew(-8deg);
+  }
+  .btn:hover { background: #FFE600; color: #0B0A1A; }
+  .small { font-size: 13px; margin-top: 12px; color: #8FA3B0; }
+  main { max-width: 720px; margin: 0 auto; padding: 10px 18px 50px; }
+  h2 {
+    color: #39FF88;
+    border-left: 6px solid #FF2E88;
+    padding-left: 10px;
+    margin-top: 40px;
+  }
+  .card {
+    background: #141B22;
+    border: 2px solid #00E5FF;
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin: 12px 0;
+  }
+  .card b { color: #FFE600; }
+  ol, ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+  footer { text-align: center; padding: 30px 18px; color: #8FA3B0; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>CHOPCHOP</h1>
+  <p class="jp">チョップチョップ // sprite cutter</p>
+  <p class="tag">Point your phone at anything. Get a transparent PNG sprite for your game. All on your phone.</p>
+  <a class="btn" href="https://github.com/dwipayanmondal233-cloud/Chopchop/releases/download/latest/chopchop.apk">DOWNLOAD APK</a>
+  <p class="small">Android only. iPhone is not supported. Version 1.0</p>
+</div>
+
+<main>
+
+<h2>Features</h2>
+<div class="card"><b>Chop:</b> take a photo or pick one. ML Kit cuts out the object.</div>
+<div class="card"><b>Fix:</b> auto-crop, edge softening, erase and restore brush with undo.</div>
+<div class="card"><b>Export:</b> transparent PNG in 64, 128, 256, 512 or original size. Outline, drop shadow, share button.</div>
+<div class="card"><b>Sprite sheet:</b> grid PNG plus a JSON with each sprite's x, y, width and height.</div>
+<div class="card"><b>Batch:</b> pick many photos and chop them all with a progress bar.</div>
+<div class="card"><b>Pixel art:</b> choose pixel size and color count for a retro sprite.</div>
+<div class="card"><b>Share target:</b> use "Send to Chopchop" from your Gallery.</div>
+
+<h2>Install steps</h2>
+<ol>
+  <li>Tap <b>DOWNLOAD APK</b> on your Android phone.</li>
+  <li>Open the downloaded file and allow installing from your browser if asked.</li>
+  <li>Open Chopchop. Connect to the internet for the first chop, because the model downloads once.</li>
+  <li>Tap SNAP or GALLERY, then <b>Chop!</b></li>
+</ol>
+
+<h2>Privacy promise</h2>
+<div class="card">Everything happens on your phone. No accounts, no uploads, no analytics. Your photos never leave your device unless you tap SHARE.</div>
+
+<h2>Honest limits</h2>
+<ul>
+  <li>Cutouts are good, not perfect. Messy backgrounds, hair, wires and glass can fail. Use the brush.</li>
+  <li>The first chop can be slow while the model downloads.</li>
+  <li>It needs Google Play services.</li>
+  <li>Photos are shrunk to 1536 px so weak phones do not run out of memory.</li>
+  <li>This is a debug build, shared by link, not on the Play Store.</li>
+</ul>
+
+<h2>Problems and fixes</h2>
+<div class="card"><b>Play Protect "App blocked":</b> Play Store, profile, Play Protect, gear, turn off scanning, install, turn it back on.</div>
+<div class="card"><b>"App not installed" when updating:</b> uninstall the old version first. The debug signature changes.</div>
+<div class="card"><b>Permission popup missing:</b> another app has an overlay on top. Stop it first.</div>
+<div class="card"><b>Processing gets killed:</b> set Battery to Unrestricted for Chopchop.</div>
+<div class="card"><b>Chop failed. Blame the lighting.:</b> connect to the internet once, check Google Play services, wait a minute, try again.</div>
+
+</main>
+
+<footer>Chopchop // made with scissors and stubbornness</footer>
+
+</body>
+</html>
